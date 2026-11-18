@@ -1,12 +1,12 @@
 # OpenCode development image
 
 An Ubuntu-based development image with OpenCode, Git, the GitHub
-CLI, Node.js, npm, pnpm, and Google Chrome (amd64).
+CLI, Node.js, npm, pnpm, actionlint, agent-browser, and Google Chrome (amd64).
 
 Scheduled builds resolve the latest OpenCode version before building, so new
 releases invalidate the cached OpenCode installation layer automatically.
-Chrome is installed in an earlier layer, which can be reused across OpenCode
-updates. Rebuild without that layer's cache to pick up a newer Chrome release.
+BuildKit checks Google's current stable Chrome package on each build and
+reuses the cached installation when the package is unchanged.
 
 ## Build
 
@@ -45,7 +45,19 @@ shell:
 docker run --rm -it --entrypoint /bin/sh opencode-dev
 ```
 
-Chrome is available as `google-chrome`. For headless use in the default
+## Workflow linting and browser checks
+
+Run `actionlint` from a repository root to validate its GitHub Actions workflows.
+For rendered-site checks, `agent-browser` uses the installed Google Chrome; no
+separate browser download is needed. For example:
+
+```sh
+agent-browser --session smoke open 'data:text/html,<h1>Chrome works</h1>'
+agent-browser --session smoke snapshot
+agent-browser --session smoke close
+```
+
+Chrome is also available directly as `google-chrome`. For headless use in the default
 root-run container, pass `--no-sandbox`; `--disable-dev-shm-usage` avoids
 Docker's small default shared-memory limit. For example:
 

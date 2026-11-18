@@ -1,3 +1,9 @@
+# syntax=docker/dockerfile:1
+
+# Let BuildKit revalidate the remote package independently of the image layers.
+FROM scratch AS chrome-package
+ADD --chmod=0644 https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb /google-chrome.deb
+
 FROM ubuntu:24.04
 
 ARG DEBIAN_FRONTEND=noninteractive
@@ -27,17 +33,28 @@ RUN apt-get update \
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
-RUN apt-get update \
-    && curl -fsSL https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb \
-        -o /tmp/google-chrome.deb \
-    && apt-get install --yes --no-install-recommends /tmp/google-chrome.deb \
-    && rm /tmp/google-chrome.deb \
-    && rm -rf /var/lib/apt/lists/*
+ARG ACTIONLINT_VERSION=1.7.12
+ARG ACTIONLINT_SHA256=8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+RUN curl -fsSL "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" \
+        -o /tmp/actionlint.tar.gz \
+    && echo "${ACTIONLINT_SHA256}  /tmp/actionlint.tar.gz" | sha256sum -c - \
+    && tar -xzf /tmp/actionlint.tar.gz -C /usr/local/bin actionlint \
+    && rm /tmp/actionlint.tar.gz \
+    && actionlint -version
 
+RUN --mount=type=bind,from=chrome-package,source=/google-chrome.deb,target=/tmp/google-chrome.deb \
+    apt-get update \
+    && apt-get install --yes --no-install-recommends /tmp/google-chrome.deb \
+    && rm -rf /var/lib/apt/lists/* \
+    && google-chrome --version
+
+ARG AGENT_BROWSER_VERSION=0.43.0
+ENV AGENT_BROWSER_EXECUTABLE_PATH=/usr/bin/google-chrome
 RUN node --version \
     && npm --version \
-    && npm install --global pnpm@10 \
-    && pnpm --version
+    && npm install --global pnpm@10 "agent-browser@${AGENT_BROWSER_VERSION}" \
+    && pnpm --version \
+    && agent-browser --version
 
 ARG OPENCODE_VERSION
 RUN curl -fsSL https://opencode.ai/v2/install | bash -s -- --version "${OPENCODE_VERSION}" \
