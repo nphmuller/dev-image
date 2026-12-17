@@ -49,12 +49,14 @@ RUN --mount=type=bind,from=chrome-package,source=/google-chrome.deb,target=/tmp/
     && google-chrome --version
 
 ARG AGENT_BROWSER_VERSION=0.43.0
+ARG CLOUDFLARE_CLI_VERSION=1.1.0
 ENV AGENT_BROWSER_EXECUTABLE_PATH=/usr/bin/google-chrome
 RUN node --version \
     && npm --version \
-    && npm install --global pnpm@10 "agent-browser@${AGENT_BROWSER_VERSION}" \
+    && npm install --global pnpm@10 "agent-browser@${AGENT_BROWSER_VERSION}" "cf@${CLOUDFLARE_CLI_VERSION}" \
     && pnpm --version \
-    && agent-browser --version
+    && agent-browser --version \
+    && cf --version
 
 ARG OPENCODE_VERSION
 RUN curl -fsSL https://opencode.ai/v2/install | bash -s -- --version "${OPENCODE_VERSION}" \
